@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Tutoriel IR + Moteur avec L293D - Dr A. BLORFAN</title>
+  <style>
+    body{
+      margin:0;
+      font-family: Arial, Helvetica, sans-serif;
+      background:#f2f6ff;
+      color:#222;
+      font-size:18px;
+    }
+    header{
+      background:linear-gradient(135deg,#0077c8,#00b4d8);
+      color:white;
+      padding:20px 10px 10px;
+      text-align:center;
+      box-shadow:0 2px 8px rgba(0,0,0,0.3);
+    }
+    header h1{
+      margin:5px 0 10px;
+      font-size:32px;
+      letter-spacing:1px;
+      text-transform:uppercase;
+    }
+    header p{
+      margin:0;
+      font-size:18px;
+    }
+    .container{
+      max-width:1200px;
+      margin:0 auto;
+      padding:20px;
+    }
+    .card{
+      background:white;
+      border-radius:10px;
+      padding:20px;
+      margin-bottom:20px;
+      box-shadow:0 3px 10px rgba(0,0,0,0.12);
+    }
+    .card h2{
+      margin-top:0;
+      font-size:26px;
+      color:#00509e;
+      border-left:6px solid #ff9800;
+      padding-left:10px;
+    }
+    .card h3{
+      margin-top:10px;
+      font-size:22px;
+      color:#0077c8;
+    }
+    img.circuit{
+      max-width:100%;
+      border-radius:10px;
+      border:4px solid #0077c8;
+      display:block;
+      margin:10px auto;
+    }
+    label{
+      font-weight:bold;
+      display:block;
+      margin-top:10px;
+      margin-bottom:4px;
+    }
+    select, input[type="number"]{
+      font-size:18px;
+      padding:6px 8px;
+      border-radius:6px;
+      border:1px solid #aaa;
+      width:200px;
+    }
+    .form-row{
+      display:flex;
+      flex-wrap:wrap;
+      gap:20px;
+      align-items:center;
+      margin-bottom:10px;
+    }
+    button{
+      font-size:18px;
+      padding:8px 16px;
+      border-radius:8px;
+      border:none;
+      cursor:pointer;
+      margin:5px 5px 5px 0;
+      box-shadow:0 2px 6px rgba(0,0,0,0.25);
+    }
+    button.primary{
+      background:#0077c8;
+      color:white;
+    }
+    button.secondary{
+      background:#ff9800;
+      color:white;
+    }
+    button.neutral{
+      background:#e0e0e0;
+      color:#222;
+    }
+    textarea{
+      width:100%;
+      min-height:320px;
+      font-family: "Courier New", monospace;
+      font-size:16px;
+      padding:10px;
+      border-radius:10px;
+      border:1px solid #888;
+      background:#111;
+      color:#0f0;
+      box-sizing:border-box;
+      margin-top:10px;
+      white-space:pre;
+      overflow:auto;
+    }
+    .explain-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+      gap:15px;
+    }
+    .explain-block{
+      background:#f9fbff;
+      border-left:6px solid #0077c8;
+      border-radius:8px;
+      padding:10px 14px;
+    }
+    .tag{
+      display:inline-block;
+      padding:3px 8px;
+      border-radius:999px;
+      font-size:13px;
+      color:white;
+      background:#0077c8;
+      margin-right:6px;
+    }
+    .tag.orange{background:#ff9800;}
+    .tag.green{background:#4caf50;}
+    pre.blocky{
+      background:#222;
+      color:#fff;
+      padding:8px 10px;
+      border-radius:6px;
+      font-size:15px;
+      overflow:auto;
+    }
+    footer{
+      text-align:center;
+      padding:15px;
+      font-size:16px;
+      background:#0d1b2a;
+      color:#fff;
+      margin-top:20px;
+    }
+    table.mapping{
+      border-collapse:collapse;
+      margin-top:10px;
+    }
+    table.mapping td, table.mapping th{
+      border:1px solid #999;
+      padding:4px 8px;
+      text-align:center;
+      font-size:16px;
+    }
+    table.mapping th{
+      background:#e3f2fd;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Contrôler un moteur DC par télécommande IR et L293D</h1>
+  <p>Tutoriel interactif pour Arduino UNO – Moteur &amp; télécommande IR</p>
+</header>
+
+<div class="container">
+
+  <!-- 1. Image du circuit -->
+  <section class="card">
+    <h2>1. Le circuit à réaliser</h2>
+    <p>
+      Placez la carte Arduino Uno, le L293D, le récepteur infrarouge et le moteur DC
+      comme sur le schéma ci-dessous. L’image doit être enregistrée sous le nom
+      <strong>Circuit.PNG</strong> dans le même dossier que ce fichier HTML.
+    </p>
+    <img src="Circuit.PNG" alt="Circuit Arduino + L293D + moteur + capteur IR" class="circuit">
+  </section>
+
+  <!-- 2. Configuration interactive -->
+  <section class="card">
+    <h2>2. Choisir les broches et la durée de rotation</h2>
+
+    <div class="form-row">
+      <div>
+        <label for="irPin">Broche Arduino du récepteur IR</label>
+        <select id="irPin">
+          <!-- valeurs fréquentes -->
+          <option>2</option><option>3</option><option>4</option><option>5</option>
+          <option>6</option><option selected>7</option><option>8</option>
+          <option>9</option><option>10</option><option>11</option><option>12</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="m1Pin">Broche Arduino moteur IN1 (L293D)</label>
+        <select id="m1Pin">
+          <option selected>2</option><option>3</option><option>4</option>
+          <option>5</option><option>6</option><option>9</option><option>10</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="m2Pin">Broche Arduino moteur IN2 (L293D)</label>
+        <select id="m2Pin">
+          <option>2</option><option selected>3</option><option>4</option>
+          <option>5</option><option>6</option><option>9</option><option>10</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="duration">Durée de rotation du moteur (en secondes)</label>
+        <input type="number" id="duration" min="1" max="60" value="5">
+      </div>
+    </div>
+
+    <p>
+      <span class="tag orange">Bouton 16</span> : moteur dans le sens 1 &nbsp; | &nbsp;
+      <span class="tag green">Bouton 17</span> : moteur dans le sens 2 &nbsp; | &nbsp;
+      <span class="tag">Bouton 0 (POWER)</span> : arrêt immédiat
+    </p>
+
+    <button class="primary" onclick="generateCode()">Générer le code Arduino (.ino)</button>
+    <button class="secondary" onclick="copyCode()">Copier le code</button>
+    <button class="neutral" onclick="printCode()">Imprimer le code</button>
+    <button class="secondary" onclick="downloadIno()">Télécharger .ino</button>
+
+    <textarea id="codeArea" spellcheck="false">
+// Cliquez sur "Générer le code Arduino (.ino)" pour créer le programme complet.
+    </textarea>
+  </section>
+
+  <!-- 3. Explication du code -->
+  <section class="card">
+    <h2>3. Comprendre le programme généré</h2>
+    <p>
+      Cette section explique le code ligne par ligne avec des “blocs logiques”.
+      Les valeurs affichées sont celles que vous avez choisies :
+    </p>
+    <ul>
+      <li>Broche IR : <strong><span id="exIrPin">7</span></strong></li>
+      <li>Broche moteur IN1 : <strong><span id="exM1Pin">2</span></strong></li>
+      <li>Broche moteur IN2 : <strong><span id="exM2Pin">3</span></strong></li>
+      <li>Durée de rotation : <strong><span id="exDur">5</span> s</strong></li>
+    </ul>
+
+    <div class="explain-grid">
+      <div class="explain-block">
+        <h3><span class="tag">Partie 1</span> Bibliothèque &amp; variables</h3>
+        <p>
+          On inclut la bibliothèque <code>IRremote.h</code> pour lire la télécommande
+          infrarouge. On crée des variables globales pour :
+        </p>
+        <ul>
+          <li><code>IR_Sensor</code> : stocke le numéro de bouton reçu.</li>
+          <li><code>IR_PIN</code> : broche du récepteur IR sur Arduino.</li>
+          <li><code>MOTOR_IN1</code> et <code>MOTOR_IN2</code> : broches qui pilotent le L293D et le moteur.</li>
+          <li><code>DUREE_ROTATION_MS</code> : durée de fonctionnement du moteur en millisecondes.</li>
+        </ul>
+        <pre class="blocky">
+// Blocs équivalents
+[Définir variable] IR_Sensor = 0
+[Définir constante] IR_PIN = broche IR choisie
+[Définir constante] MOTOR_IN1 = broche moteur IN1
+[Définir constante] MOTOR_IN2 = broche moteur IN2
+[Définir constante] DUREE_ROTATION_MS = durée (s) × 1000
+        </pre>
+      </div>
+
+      <div class="explain-block">
+        <h3><span class="tag orange">Partie 2</span> Fonctions IR</h3>
+        <p>
+          Les fonctions <code>mapCodeToButton()</code> et <code>readInfrared()</code> décodent
+          le signal de la télécommande Tinkercad et renvoient un numéro de bouton
+          (0, 16, 17, etc.). Ce numéro est un <strong>index interne</strong>, plus
+          pratique à utiliser dans le programme que le code IR brut de 32&nbsp;bits.
+        </p>
+        <pre class="blocky">
+// Bloc logique "Lire la télécommande"
+[Lire IR] → code brut (32 bits)
+[Tester] si le code est valide
+  → [Convertir] en numéro de bouton (0..26)
+  → [Retourner] ce numéro
+        </pre>
+      </div>
+
+      <div class="explain-block">
+        <h3><span class="tag green">Partie 3</span> setup()</h3>
+        <p>
+          La fonction <code>setup()</code> s’exécute une seule fois au démarrage :
+        </p>
+        <ul>
+          <li>initialisation du récepteur IR sur la broche <span id="exIrPin2">7</span>,</li>
+          <li>ouverture du port série à 9600 bauds,</li>
+          <li>définition des broches moteur en sortie.</li>
+        </ul>
+        <pre class="blocky">
+[Au démarrage]
+  [Initialiser IR] sur IR_PIN
+  [Démarrer moniteur série] à 9600
+  [Fixer] MOTOR_IN1 et MOTOR_IN2 en mode SORTIE
+        </pre>
+      </div>
+
+      <div class="explain-block">
+        <h3><span class="tag orange">Partie 4</span> Fonctions moteur</h3>
+        <p>
+          Deux fonctions facilitent le pilotage du moteur :
+        </p>
+        <ul>
+          <li><code>tournerAvant()</code> : sens 1 pendant la durée programmée.</li>
+          <li><code>tournerArriere()</code> : sens 2 pendant la durée programmée.</li>
+          <li><code>stopMoteur()</code> : arrêt immédiat.</li>
+        </ul>
+        <pre class="blocky">
+// Blocs moteur
+[fonction tournerAvant]
+  [MOTOR_IN1 = HIGH]
+  [MOTOR_IN2 = LOW]
+  [Attendre DUREE_ROTATION_MS]
+  [Arrêt]
+
+[fonction tournerArriere]
+  [MOTOR_IN1 = LOW]
+  [MOTOR_IN2 = HIGH]
+  [Attendre DUREE_ROTATION_MS]
+  [Arrêt]
+        </pre>
+      </div>
+
+      <div class="explain-block">
+        <h3><span class="tag green">Partie 5</span> loop() : programme principal</h3>
+        <p>
+          La fonction <code>loop()</code> est la boucle infinie :
+        </p>
+        <ol>
+          <li>On lit la télécommande avec <code>readInfrared()</code>.</li>
+          <li>On affiche le numéro de bouton dans le moniteur série.</li>
+          <li>Selon le bouton :
+            <ul>
+              <li><strong>16</strong> : moteur dans un sens pendant la durée choisie (bouton «&nbsp;1&nbsp;»).</li>
+              <li><strong>17</strong> : moteur dans l’autre sens (bouton «&nbsp;2&nbsp;»).</li>
+              <li><strong>0</strong> : arrêt immédiat (bouton POWER).</li>
+            </ul>
+          </li>
+        </ol>
+        <pre class="blocky">
+// Bloc général
+[Répéter pour toujours]
+  bouton = [Lire télécommande]
+  [Afficher] bouton sur le port série
+  [Si] bouton == 16 → [tournerAvant]
+  [Sinon si] bouton == 17 → [tournerArriere]
+  [Sinon si] bouton == 0 → [stopMoteur]
+  [Pause] 10 ms
+        </pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Pourquoi 1 -> 16, 2 -> 17, POWER -> 0 ? -->
+  <section class="card">
+    <h2>4. Pourquoi le bouton « 1 » donne 16, le bouton « 2 » donne 17 et POWER donne 0 ?</h2>
+    <p>
+      La télécommande n’envoie pas directement le chiffre écrit sur la touche.
+      Elle envoie un <strong>code IR de 32 bits</strong> (protocole NEC).
+      La fonction <code>mapCodeToButton()</code> convertit ce code brut
+      en un <strong>numéro de bouton interne</strong> plus simple (0, 1, 2, …, 26).
+    </p>
+    <p>
+      Dans le simulateur Tinkercad, l’auteur du programme a numéroté les boutons
+      en parcourant la télécommande <strong>ligne par ligne</strong>.
+      Il a obtenu le tableau suivant&nbsp;:
+    </p>
+
+    <table class="mapping">
+      <tr><th colspan="3">Numéro interne des boutons</th></tr>
+      <tr><td>0</td><td>1</td><td>2</td></tr>
+      <tr><td>4</td><td>5</td><td>6</td></tr>
+      <tr><td>8</td><td>9</td><td>10</td></tr>
+      <tr><td>12</td><td>13</td><td>14</td></tr>
+      <tr><td>16</td><td>17</td><td>18</td></tr>
+      <tr><td>20</td><td>21</td><td>22</td></tr>
+      <tr><td>24</td><td>25</td><td>26</td></tr>
+    </table>
+
+    <ul>
+      <li>Le bouton <strong>POWER</strong> (alimentation) est en haut à gauche → il reçoit l’index <strong>0</strong>.</li>
+      <li>La rangée des chiffres <strong>1&nbsp;2&nbsp;3</strong> correspond à la ligne <strong>16&nbsp;17&nbsp;18</strong>.</li>
+      <li>Donc :
+        <ul>
+          <li>Touche affichée «&nbsp;1&nbsp;» → index interne <strong>16</strong> ;</li>
+          <li>Touche affichée «&nbsp;2&nbsp;» → index interne <strong>17</strong> ;</li>
+          <li>Touche affichée «&nbsp;3&nbsp;» → index interne <strong>18</strong>.</li>
+        </ul>
+      </li>
+    </ul>
+
+    <p>
+      Notre programme ne se soucie pas du code IR brut (en hexadécimal),
+      il utilise seulement l’<strong>index interne</strong> renvoyé par
+      <code>mapCodeToButton()</code>. C’est pourquoi on écrit :
+    </p>
+
+    <pre class="blocky">
+if (IR_Sensor == 16)  // touche "1"
+  → moteur sens 1
+
+if (IR_Sensor == 17)  // touche "2"
+  → moteur sens 2
+
+if (IR_Sensor == 0)   // bouton POWER
+  → arrêt moteur
+    </pre>
+
+    <p>
+      On peut voir ces numéros comme des <strong>étiquettes logiques</strong>
+      choisies par le programmeur pour identifier chaque touche.
+      Le choix 0 / 16 / 17 n’est pas “magique”, c’est simplement
+      la convention utilisée dans ce projet.
+    </p>
+  </section>
+
+  <!-- 5. Rappel C++ / Arduino -->
+  <section class="card">
+    <h2>5. C++ Arduino et blocs : comment les relier ?</h2>
+    <p>
+      Le langage Arduino est basé sur le C++ : ce que vous voyez dans le
+      code généré est directement compilé par l’IDE Arduino en fichier
+      binaire pour la carte. Chaque bloc logique correspond à un ensemble
+      d’instructions C++.
+    </p>
+    <ul>
+      <li><strong>Bloc “Si… alors…”</strong> → instruction <code>if (...){ ... }</code>.</li>
+      <li><strong>Bloc “Répéter pour toujours”</strong> → fonction <code>loop()</code>.</li>
+      <li><strong>Blocs “définir une variable”</strong> → <code>int x = 0;</code>, <code>const int PIN = 2;</code>.</li>
+      <li><strong>Bloc “attendre 5 s”</strong> → <code>delay(5000);</code>.</li>
+      <li><strong>Bloc “mettre la broche à 1”</strong> → <code>digitalWrite(PIN, HIGH);</code>.</li>
+    </ul>
+  </section>
+
+</div>
+
+<footer>
+  Dr.A.BLORFAN &nbsp; 2013-2025
+</footer>
+
+<!-- ======================  SCRIPT JS  ====================== -->
+<script>
+function generateCode(){
+  const irPin = document.getElementById('irPin').value;
+  const m1Pin = document.getElementById('m1Pin').value;
+  const m2Pin = document.getElementById('m2Pin').value;
+  const durSec = parseInt(document.getElementById('duration').value,10) || 5;
+  const durMs = durSec * 1000;
+
+  // Mettre à jour les explications
+  document.getElementById('exIrPin').textContent = irPin;
+  document.getElementById('exIrPin2').textContent = irPin;
+  document.getElementById('exM1Pin').textContent = m1Pin;
+  document.getElementById('exM2Pin').textContent = m2Pin;
+  document.getElementById('exDur').textContent = durSec;
+
+  const code =
+`// -------------------------------------------------------------
+//  Télécommande IR + Moteur DC via L293D
+//  Tutoriel généré automatiquement (Dr A. BLORFAN)
+//  Broche IR : ${irPin}
+//  Moteur IN1 : ${m1Pin}, IN2 : ${m2Pin}
+//  Durée de rotation : ${durSec} s
+// -------------------------------------------------------------
+
+#include <IRremote.h>
+
+int IR_Sensor = 0;
+
+const int IR_PIN = ${irPin};
+const int MOTOR_IN1 = ${m1Pin};
+const int MOTOR_IN2 = ${m2Pin};
+const unsigned long DUREE_ROTATION_MS = ${durMs};
+
+// -------------------------------------------------------------
+//  Numérotation interne des boutons de la télécommande
+//
+//    0   1   2
+//    4   5   6
+//    8   9  10
+//   12  13  14
+//   16  17  18   <-- ligne des touches "1  2  3"
+//   20  21  22
+//   24  25  26
+//
+//  Par convention : POWER = 0, touche "1" = 16, "2" = 17, "3" = 18, etc.
+// -------------------------------------------------------------
+
+// -------------------------------------------------------------
+//  Fonction qui convertit le code IR en numéro de bouton
+// -------------------------------------------------------------
+int mapCodeToButton(unsigned long code){
+  // Pour la télécommande du simulateur Tinkercad :
+  // le code est du type 0x??vvBF00 (vv = valeur du bouton)
+  if ((code & 0x0000FFFF) == 0x0000BF00) {
+    code >>= 16;
+    if (((code >> 8) ^ (code & 0x00FF)) == 0x00FF) {
+      return code & 0xFF;   // retourne 0, 1, 2, 4, 5, 6, ... 26
+    }
+  }
+  return -1;  // code non reconnu
+}
+
+// -------------------------------------------------------------
+//  Lecture simple de la télécommande IR
+// -------------------------------------------------------------
+int readInfrared() {
+  int result = -1;
+  if (IrReceiver.decode()) {
+    unsigned long code = IrReceiver.decodedIRData.decodedRawData;
+    result = mapCodeToButton(code);
+    IrReceiver.resume();
+  }
+  return result;
+}
+
+// -------------------------------------------------------------
+//  Fonctions de contrôle du moteur
+// -------------------------------------------------------------
+void stopMoteur(){
+  digitalWrite(MOTOR_IN1, LOW);
+  digitalWrite(MOTOR_IN2, LOW);
+}
+
+void tournerAvant(){
+  digitalWrite(MOTOR_IN1, HIGH);
+  digitalWrite(MOTOR_IN2, LOW);
+  delay(DUREE_ROTATION_MS);
+  stopMoteur();
+}
+
+void tournerArriere(){
+  digitalWrite(MOTOR_IN1, LOW);
+  digitalWrite(MOTOR_IN2, HIGH);
+  delay(DUREE_ROTATION_MS);
+  stopMoteur();
+}
+
+// -------------------------------------------------------------
+//  setup() : exécuté une seule fois
+// -------------------------------------------------------------
+void setup(){
+  IrReceiver.begin(IR_PIN);
+  Serial.begin(9600);
+
+  pinMode(MOTOR_IN1, OUTPUT);
+  pinMode(MOTOR_IN2, OUTPUT);
+
+  stopMoteur();
+}
+
+// -------------------------------------------------------------
+//  loop() : boucle principale
+// -------------------------------------------------------------
+void loop(){
+  IR_Sensor = readInfrared();
+  Serial.println(IR_Sensor);
+
+  if (IR_Sensor == 16) {
+    // Bouton 1 → moteur sens 1
+    tournerAvant();
+  }
+  else if (IR_Sensor == 17) {
+    // Bouton 2 → moteur sens 2
+    tournerArriere();
+  }
+  else if (IR_Sensor == 0) {
+    // Bouton POWER → arrêt
+    stopMoteur();
+  }
+
+  delay(10); // petite pause pour la stabilité
+}
+`;
+
+  document.getElementById('codeArea').value = code;
+}
+
+function copyCode(){
+  const ta = document.getElementById('codeArea');
+  ta.select();
+  ta.setSelectionRange(0, 99999);
+  document.execCommand('copy');
+  alert('Code copié dans le presse-papiers.');
+}
+
+function printCode(){
+  const code = document.getElementById('codeArea').value;
+  const win = window.open('', '_blank', 'width=800,height=600');
+  win.document.write('<pre style="font-family:Courier New,monospace;font-size:14px;">');
+  win.document.write(code.replace(/</g,'&lt;').replace(/>/g,'&gt;'));
+  win.document.close();
+  win.print();
+}
+
+function downloadIno(){
+  const code = document.getElementById('codeArea').value;
+  if(!code.trim()){
+    alert('Veuillez d\'abord générer le code.');
+    return;
+  }
+  const blob = new Blob([code], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'IR_Moteur_Tutoriel_BLORFAN.ino';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+</script>
+
+</body>
+</html>
